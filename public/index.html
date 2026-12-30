@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Augustine Bank — Digital Banking &amp; AI Assistant</title>
+
+  <script defer
+    src="https://www.gstatic.com/chat-messenger/sdk/prod/v1.16/chat-messenger.js">
+  </script>
+  <link rel="stylesheet" href="https://www.gstatic.com/chat-messenger/sdk/prod/v1.16/themes/chat-messenger-default.css">
+  <link rel="stylesheet" href="https://www.gstatic.com/chat-messenger/sdk/prod/v1.16/themes/chat-messenger-layout.css">
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fc;
+      --surface: #ffffff;
+      --surface-2: #edf3ff;
+      --text: #10213f;
+      --muted: #60718d;
+      --accent: #155eef;
+      --accent-2: #00a6a6;
+      --border: #dce5f2;
+      --navy: #0a1b3d;
+      --shadow: 0 18px 48px rgba(19, 45, 91, .09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse at 82% 5%, rgba(61, 130, 246, .13), transparent 32rem),
+        radial-gradient(ellipse at 5% 42%, rgba(0, 166, 166, .07), transparent 27rem),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, .88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(211, 222, 239, .85);
+      box-shadow: 0 5px 24px rgba(18, 43, 82, .035);
+    }
+
+    .nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 15px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 26px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 1.13rem;
+      letter-spacing: -.025em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #1768f5 0%, #1246b8 58%, #082c7d 100%);
+      display: grid;
+      place-items: center;
+      font-weight: 850;
+      font-size: .9rem;
+      letter-spacing: -.04em;
+      color: #fff;
+      box-shadow: 0 7px 17px rgba(21, 94, 239, .27), inset 0 1px 0 rgba(255,255,255,.25);
+    }
+
+    .nav-links { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 34px); flex-wrap: wrap; }
+
+    .nav-links a {
+      position: relative;
+      color: #526582;
+      text-decoration: none;
+      font-size: .91rem;
+      font-weight: 650;
+      transition: color .2s ease;
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 100%; bottom: -8px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: right .2s ease;
+    }
+
+    .nav-links a:hover { color: var(--accent); }
+    .nav-links a:hover::after { right: 0; }
+
+    .btn {
+      border: 1px solid #d8e2f1;
+      background: #fff;
+      color: #17345f;
+      padding: 11px 18px;
+      border-radius: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: .92rem;
+      letter-spacing: -.01em;
+      box-shadow: 0 3px 9px rgba(20, 48, 91, .045);
+      transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: #a9c4f5;
+      box-shadow: 0 9px 20px rgba(21, 94, 239, .12);
+    }
+
+    .btn:focus-visible, .card button:focus-visible, .nav-links a:focus-visible {
+      outline: 3px solid rgba(21, 94, 239, .3);
+      outline-offset: 3px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #1768f5, #124bc7);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(21, 94, 239, .22);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0e5be8, #0d3fae);
+      border-color: transparent;
+      box-shadow: 0 12px 24px rgba(21, 94, 239, .28);
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: clamp(64px, 9vw, 112px) 28px 104px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 23px;
+      max-width: 790px;
+      margin-bottom: 66px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      width: fit-content;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: #e8f1ff;
+      border: 1px solid #cbdfff;
+      color: #1452bd;
+      font-size: .8rem;
+      font-weight: 750;
+      letter-spacing: .035em;
+      text-transform: uppercase;
+    }
+
+    .pill::before {
+      content: "";
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #0db58a;
+      box-shadow: 0 0 0 4px rgba(13, 181, 138, .12);
+    }
+
+    .hero p {
+      max-width: 690px;
+      color: #5d6f8c;
+      font-size: clamp(1rem, 1.45vw, 1.13rem);
+      line-height: 1.8;
+    }
+
+    .hero-actions { display: flex; gap: 13px; flex-wrap: wrap; margin-top: 8px; }
+
+    .hero-actions .btn { padding: 13px 21px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 19px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      min-height: 218px;
+      background: rgba(255, 255, 255, .92);
+      border: 1px solid var(--border);
+      border-radius: 19px;
+      padding: 27px 25px 23px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 8px 25px rgba(19, 45, 91, .045);
+      transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 25px; right: 25px;
+      height: 3px;
+      border-radius: 0 0 5px 5px;
+      background: linear-gradient(90deg, #1768f5, #18b6bd);
+      opacity: .0;
+      transition: opacity .2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: #bfd2f3;
+      box-shadow: var(--shadow);
+    }
+
+    .card:hover::before { opacity: 1; }
+
+    .card h3 {
+      color: #142b50;
+      font-size: 1.08rem;
+      line-height: 1.35;
+      letter-spacing: -.02em;
+      font-weight: 780;
+    }
+
+    .card p {
+      color: #667792;
+      font-size: .91rem;
+      line-height: 1.7;
+    }
+
+    .card button {
+      margin-top: auto;
+      align-self: flex-start;
+      background: transparent;
+      border: none;
+      color: #155eef;
+      font-weight: 750;
+      cursor: pointer;
+      padding: 8px 0 0;
+      font-size: .91rem;
+      transition: color .2s ease, gap .2s ease;
+    }
+
+    .card button:hover { color: #073da9; }
+
+    footer {
+      border-top: 1px solid #dce5f2;
+      background: rgba(255, 255, 255, .58);
+      color: #73829a;
+      font-size: .83rem;
+      font-weight: 550;
+      letter-spacing: .01em;
+      padding: 25px 24px;
+      text-align: center;
+    }
+
+    /* Keep the Google banking assistant floating above the page content.
+       The widget controls its own open/closed state; do not override that state. */
+    chat-messenger {
+      /* Augustine Bank premium theme using Google Chat Messenger CSS tokens. */
+      color-scheme: light;
+      --chat-messenger-color--surface: #f5f8fe;
+      --chat-messenger-color--surface-container: #ffffff;
+      --chat-messenger-color--surface-container-high: #edf3ff;
+      --chat-messenger-color--primary: #155eef;
+      --chat-messenger-color--primary-container: #e4eeff;
+      --chat-messenger-color--secondary: #d9e7ff;
+      --chat-messenger-color--on-surface: #10264a;
+      --chat-messenger-color--on-surface-variant: #5f718e;
+      --chat-messenger-color--on-primary: #ffffff;
+      --chat-messenger-color--on-primary-container: #12366f;
+      --chat-messenger-color--on-secondary: #17345f;
+      --chat-messenger-color--state-layer-on-surface: #17345f14;
+      --chat-messenger-color--state-layer-on-primary: #ffffff24;
+      --chat-messenger-color--state-layer-on-secondary: #17345f12;
+      --chat-messenger-color--state-on-surface-mute: #71819a;
+      --chat-messenger-color--outline: #c6d5ec;
+      --chat-messenger-color--outline-variant: #dce6f4;
+      --chat-messenger-color--outline-active: #155eef;
+      --chat-messenger-color--error: #b3261e;
+      --chat-messenger-color--error-container: #f9dedc;
+      --chat-messenger-color--on-error-container: #8c1d18;
+      --chat-messenger-color--link: #155eef;
+
+      /* Softer corners, layered cards and a more premium floating panel. */
+      --chat-messenger-shape--corner-value-small: 10px;
+      --chat-messenger-shape--corner-value-medium: 16px;
+      --chat-messenger-shape--corner-value-large: 21px;
+      --chat-messenger-shape--corner-value-extra-large: 27px;
+      --chat-messenger-shape--corner-fully-rounded: 999px;
+      --chat-messenger-elevation: 0 18px 54px rgba(8, 31, 72, .22);
+
+      /* Clearer, more consistent typography. */
+      --chat-messenger-font-family: Inter, "Google Sans", ui-sans-serif, system-ui, sans-serif;
+      --chat-messenger-typescale--title-large-font-size: 19px;
+      --chat-messenger-typescale--title-large-font-weight: 700;
+      --chat-messenger-typescale--title-large-line-height: 26px;
+      --chat-messenger-typescale--title-large-letter-spacing: -0.35px;
+      --chat-messenger-typescale--title-medium-font-size: 16px;
+      --chat-messenger-typescale--title-medium-font-weight: 650;
+      --chat-messenger-typescale--title-medium-line-height: 23px;
+      --chat-messenger-typescale--title-medium-letter-spacing: -0.15px;
+      --chat-messenger-typescale--body-large-font-size: 15px;
+      --chat-messenger-typescale--body-large-font-weight: 400;
+      --chat-messenger-typescale--body-large-line-height: 24px;
+      --chat-messenger-typescale--body-medium-font-size: 14px;
+      --chat-messenger-typescale--body-medium-font-weight: 400;
+      --chat-messenger-typescale--body-medium-line-height: 21px;
+      --chat-messenger-typescale--label-large-font-size: 14px;
+      --chat-messenger-typescale--label-large-font-weight: 650;
+      --chat-messenger-typescale--label-large-line-height: 20px;
+
+      /* A little more breathing room throughout the conversation. */
+      --chat-messenger-spacing--half: 5px;
+      --chat-messenger-spacing--one: 9px;
+      --chat-messenger-spacing--one-and-half: 13px;
+      --chat-messenger-spacing--two: 17px;
+      --chat-messenger-spacing--two-and-half: 21px;
+      --chat-messenger-spacing--three: 25px;
+      --chat-messenger-spacing--three-and-half: 29px;
+      --chat-messenger-spacing--four: 34px;
+      --chat-messenger-z-index: 999;
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: 420px;
+      max-width: calc(100vw - 32px);
+      height: 640px;
+      max-height: calc(100vh - 96px);
+      z-index: 999;
+      border-radius: 19px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(5, 20, 48, .25);
+      border: 1px solid rgba(179, 198, 228, .8);
+    }
+
+    chat-messenger-container { width: 100%; height: 100%; }
+
+    /* Custom minimize control in the widget title bar. */
+    .bank-chat-minimize {
+      width: 34px;
+      height: 34px;
+      display: inline-grid;
+      place-items: center;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: inherit;
+      font: 700 23px/1 Arial, sans-serif;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    .bank-chat-minimize:hover {
+      background: rgba(127, 127, 127, .18);
+      transform: translateY(-1px);
+    }
+
+    /* Hide only the chat panel while minimized; keep the live widget/session mounted. */
+    chat-messenger.bank-chat-minimized {
+      display: none !important;
+    }
+
+    .bank-chat-launcher {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 19px;
+      border: 0;
+      border-radius: 999px;
+      color: #fff;
+      background: linear-gradient(135deg, #1768f5, #124bc7);
+      box-shadow: 0 10px 28px rgba(21, 94, 239, .30);
+      font: 700 14px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
+      cursor: pointer;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .bank-chat-launcher:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(21, 94, 239, .38);
+    }
+    .bank-chat-launcher.is-visible { display: inline-flex; }
+    .bank-chat-launcher-icon {
+      width: 25px;
+      height: 25px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(255,255,255,.18);
+      font-size: 15px;
+    }
+
+    /* Restore the collapsed host sizing used by the original working layout.
+       The close event removes [opened], which activates this rule. */
+    chat-messenger:not([opened]) {
+      width: auto;
+      height: auto;
+      box-shadow: none;
+      border: none;
+      overflow: visible;
+    }
+@media (max-width: 760px) {
+      .nav { padding: 13px 18px; flex-wrap: wrap; gap: 13px; }
+      .brand { font-size: 1.05rem; }
+      .brand-badge { width: 38px; height: 38px; }
+      .nav-links { order: 3; width: 100%; justify-content: center; gap: 18px; padding-top: 5px; }
+      .nav-links a { font-size: .82rem; }
+      .nav > .btn { padding: 9px 12px; font-size: .82rem; }
+      .container { padding: 60px 20px 80px; }
+      .hero { margin-bottom: 46px; gap: 19px; }
+      .card { min-height: 195px; }
+      chat-messenger { right: 12px; bottom: 12px; width: calc(100vw - 24px); height: min(590px, calc(100vh - 84px)); }
+    }
+
+    @media (max-width: 420px) {
+      .nav-links { justify-content: flex-start; gap: 13px; }
+      .nav-links a { font-size: .76rem; }
+      .hero-actions .btn { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+
+    /* Premium fintech refinement layer */
+    :root {
+      --bg: #f3f6fc;
+      --surface: #ffffff;
+      --surface-2: #eaf1ff;
+      --text: #10213f;
+      --muted: #64748b;
+      --accent: #145be8;
+      --accent-2: #18a9a6;
+      --border: #dce5f2;
+      --navy: #071a3b;
+      --shadow: 0 20px 55px rgba(12, 37, 79, .10);
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse at 82% 8%, rgba(45, 111, 232, .12), transparent 30rem),
+        radial-gradient(ellipse at 5% 48%, rgba(22, 169, 166, .07), transparent 25rem),
+        linear-gradient(180deg, #f8faff 0%, #f2f6fc 58%, #f7f9fd 100%);
+    }
+
+    .nav { min-height: 76px; }
+    .brand { gap: 13px; font-size: 1.08rem; letter-spacing: -.035em; }
+    .brand-badge {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(145deg, #2878ff 0%, #1554d5 55%, #092e83 100%);
+      box-shadow: 0 9px 22px rgba(21, 94, 239, .25), inset 0 1px 0 rgba(255,255,255,.28);
+    }
+    .nav-links a { font-size: .88rem; font-weight: 700; }
+    .nav > .btn { border-radius: 12px; padding: 12px 19px; }
+
+    .container {
+      max-width: 1220px;
+      padding-top: clamp(58px, 7vw, 88px);
+      padding-bottom: 88px;
+    }
+
+    .hero {
+      max-width: none;
+      grid-template-columns: minmax(0, 1.08fr) minmax(330px, .82fr);
+      align-items: center;
+      column-gap: clamp(14px, 2vw, 28px);
+      margin-bottom: 76px;
+    }
+    .hero-copy, .hero-message { display: grid; gap: 22px; align-content: start; }
+    .pill {
+      padding: 8px 14px;
+      background: rgba(232, 241, 255, .9);
+      border-color: #c9dcff;
+      box-shadow: 0 4px 14px rgba(21, 94, 239, .045);
+    }
+    .hero-poster {
+      width: min(calc(100% + 24px), 500px);
+      justify-self: center;
+    }
+    .hero-poster img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .hero p { max-width: 620px; font-size: 1.04rem; line-height: 1.82; }
+    .hero-actions { gap: 12px; margin-top: 2px; }
+    .hero-actions .btn { min-height: 49px; padding: 13px 20px; border-radius: 12px; }
+    .btn-primary { background: linear-gradient(135deg, #2374ff 0%, #1454d7 100%); }
+
+    .hero-visual {
+      position: relative;
+      min-height: 390px;
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+    .hero-visual::before {
+      content: "";
+      position: absolute;
+      inset: 8% 3% 4% 8%;
+      z-index: -2;
+      border-radius: 38px;
+      background: linear-gradient(145deg, #0a2250 0%, #123e85 55%, #1769e9 100%);
+      box-shadow: 0 28px 65px rgba(13, 53, 119, .24);
+      transform: rotate(2.5deg);
+    }
+    .hero-visual::after {
+      content: "";
+      position: absolute;
+      width: 190px; height: 190px;
+      right: -3%; top: 1%;
+      border-radius: 50%;
+      background: rgba(49, 203, 202, .17);
+      filter: blur(2px);
+      z-index: -1;
+    }
+    .banking-panel {
+      position: relative;
+      width: min(88%, 390px);
+      padding: 25px;
+      border: 1px solid rgba(255,255,255,.56);
+      border-radius: 23px;
+      background: linear-gradient(155deg, rgba(255,255,255,.97), rgba(241,246,255,.94));
+      box-shadow: 0 24px 65px rgba(3, 20, 54, .25);
+      transform: translate(-2px, 3px);
+    }
+    .panel-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 25px;
+    }
+    .panel-brand { display: flex; align-items: center; gap: 10px; color: #112b55; font-weight: 800; font-size: .88rem; }
+    .panel-brand-mark {
+      width: 31px; height: 31px; display: grid; place-items: center;
+      border-radius: 10px; color: white; font-size: .7rem; font-weight: 850;
+      background: linear-gradient(145deg, #2878ff, #1246b8);
+    }
+    .online-indicator {
+      display: inline-flex; align-items: center; gap: 7px;
+      color: #087e68; background: #e7f8f3; border: 1px solid #c8eee3;
+      padding: 6px 9px; border-radius: 999px; font-size: .68rem; font-weight: 800;
+    }
+    .online-indicator::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #0ab58c; }
+    .panel-kicker { color: #71819b; font-size: .68rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    .panel-title { margin-top: 5px; color: #10264b; font-size: 1.42rem; line-height: 1.2; letter-spacing: -.04em; font-weight: 820; }
+    .panel-copy { margin-top: 8px; color: #687995; font-size: .8rem; line-height: 1.6; }
+    .panel-options { display: grid; gap: 9px; margin-top: 21px; }
+    .panel-option {
+      display: flex; align-items: center; gap: 11px;
+      padding: 11px 12px; border: 1px solid #e2eaf6; border-radius: 12px;
+      background: rgba(255,255,255,.88); color: #284367; font-size: .78rem; font-weight: 700;
+    }
+    .panel-option-icon {
+      width: 30px; height: 30px; display: grid; place-items: center;
+      border-radius: 9px; background: #edf3ff; color: #155eef; font-size: .9rem;
+    }
+    .panel-foot {
+      display: flex; align-items: center; gap: 8px; margin-top: 17px;
+      color: #74839a; font-size: .68rem; font-weight: 650;
+    }
+    .panel-foot svg { flex: 0 0 auto; }
+
+    .section-heading {
+      display: flex; align-items: end; justify-content: space-between; gap: 20px;
+      margin: 0 0 22px;
+    }
+    .section-eyebrow {
+      color: #1760d9; font-size: .72rem; font-weight: 850;
+      letter-spacing: .12em; text-transform: uppercase;
+    }
+    .section-heading h2 {
+      margin-top: 5px; color: #0c2145; font-size: clamp(1.55rem, 2.5vw, 2rem);
+      line-height: 1.2; letter-spacing: -.045em; font-weight: 820;
+    }
+    .section-heading p { max-width: 390px; color: #6a7a94; font-size: .88rem; line-height: 1.65; }
+
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 17px; }
+    .card {
+      min-height: 242px; padding: 23px 22px 21px;
+      border-radius: 18px; background: rgba(255,255,255,.96);
+      box-shadow: 0 9px 28px rgba(15, 43, 88, .045);
+    }
+    .card::before { left: 22px; right: 22px; }
+    .card-icon {
+      width: 43px; height: 43px; display: grid; place-items: center;
+      margin-bottom: 5px; border-radius: 13px;
+      color: #155eef; background: linear-gradient(145deg, #edf4ff, #e3edff);
+      border: 1px solid #d9e6ff; font-size: 1.15rem;
+    }
+    .card:nth-child(2) .card-icon { color: #087f83; background: #e7f8f7; border-color: #d0efed; }
+    .card:nth-child(3) .card-icon { color: #7951c8; background: #f2edff; border-color: #e6dcff; }
+    .card:nth-child(4) .card-icon { color: #b36b16; background: #fff5e8; border-color: #f8e6cd; }
+    .card h3 { font-size: 1rem; }
+    .card p { font-size: .86rem; line-height: 1.68; }
+    .card button { display: inline-flex; align-items: center; gap: 8px; padding-top: 9px; }
+    .card button::after { content: "↗"; font-size: 1rem; transition: transform .2s ease; }
+    .card button:hover::after { transform: translate(2px, -2px); }
+
+    .value-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+      margin-top: 36px; overflow: hidden; border: 1px solid #dce6f4;
+      border-radius: 17px; background: #dce6f4;
+      box-shadow: 0 8px 25px rgba(19, 45, 91, .035);
+    }
+    .value-item {
+      display: flex; align-items: center; gap: 12px; padding: 17px 20px;
+      background: rgba(255,255,255,.94);
+    }
+    .value-check {
+      width: 31px; height: 31px; display: grid; place-items: center; flex: 0 0 auto;
+      border-radius: 10px; color: #087e68; background: #e7f8f3; font-weight: 900;
+    }
+    .value-item strong { display: block; color: #1a3459; font-size: .8rem; line-height: 1.35; }
+    .value-item span:last-child { display: block; margin-top: 2px; color: #7a899f; font-size: .7rem; }
+
+    footer {
+      padding: 28px 24px;
+      background: linear-gradient(110deg, #071a3b, #102e61);
+      border-top: 1px solid rgba(255,255,255,.08);
+      color: rgba(235,243,255,.72);
+      font-size: .78rem;
+    }
+    footer strong { color: #fff; font-weight: 750; }
+
+    /* Keep the chat controls clear and consistent with the premium palette. */
+    .bank-chat-minimize { color: #24446f; }
+    .bank-chat-minimize:hover { background: #eaf1ff; color: #155eef; }
+    .bank-chat-launcher {
+      background: linear-gradient(135deg, #2374ff 0%, #1454d7 100%);
+      box-shadow: 0 12px 30px rgba(21, 94, 239, .28);
+    }
+
+    @media (width > 760px) {
+      .hero {
+        grid-template-areas: "copy ." "copy preview";
+        row-gap: 22px;
+      }
+      .hero-copy {
+        grid-area: copy;
+        grid-template-rows: subgrid;
+        align-self: stretch;
+        align-items: start;
+      }
+      .hero-visual {
+        grid-area: preview;
+        width: min(100%, 460px);
+        align-self: start;
+        align-items: start;
+      }
+      .banking-panel { transform: translateX(-2px); }
+    }
+
+    @media (max-width: 980px) {
+      .hero { grid-template-columns: minmax(0, 1fr) minmax(280px, .82fr); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero-visual { min-height: 350px; }
+      .section-heading p { max-width: 310px; }
+    }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; gap: 24px; margin-bottom: 50px; }
+      .hero-copy { width: min(100%, 420px); margin-inline: auto; }
+      .hero-poster { width: calc(100% + 40px); }
+      .hero-visual { min-height: 330px; max-width: 520px; width: 100%; margin: 0 auto; }
+      .banking-panel { width: min(86%, 390px); }
+      .section-heading { display: block; }
+      .section-heading p { margin-top: 8px; }
+      .value-strip { grid-template-columns: 1fr; }
+      .value-item { padding: 14px 17px; }
+    }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: 1fr; }
+      .card { min-height: 0; }
+      .hero-visual { min-height: 305px; }
+      .banking-panel { padding: 19px; }
+      .hero-actions .btn { width: 100%; }
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-badge">AB</div>
+        <span>Augustine Bank</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#services">Services</a>
+        <a href="#deposits">Deposits &amp; Investments</a>
+        <a href="#loans">Loans &amp; Cards</a>
+      </nav>
+      <button class="btn btn-primary" type="button" onclick="openChatWithPrompt('Help me verify my account')">
+        Talk to AI Banker
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="pill">24/7 Multi-Agent Banking Assistant</div>
+        <div class="hero-message">
+          <h1 class="hero-poster">
+            <img src="assets/money-rain-poster.webp" width="1216" height="1293" alt="Money! Money! Money!" />
+          </h1>
+          <p>
+            Check balances, request statements, transfer funds, pay bills, manage cards,
+            or explore FD/RD, PPF/NPS, and gold loan options with Augustine Bank.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" type="button" onclick="openChatWithPrompt('Show my account balance and mini statement')">
+              Check Balance
+            </button>
+            <button class="btn" type="button" onclick="openChatWithPrompt('Find nearby branches and ATMs')">
+              Find Branch / ATM
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="hero-visual" aria-label="Augustine Bank AI banking assistant preview">
+        <div class="banking-panel">
+          <div class="panel-top">
+            <div class="panel-brand"><span class="panel-brand-mark">AB</span> Augustine Bank</div>
+            <span class="online-indicator">AI Banker online</span>
+          </div>
+          <div class="panel-kicker">Your banking, simplified</div>
+          <div class="panel-title">How can we help today?</div>
+          <p class="panel-copy">Get started with everyday banking and explore your available services.</p>
+          <div class="panel-options">
+            <div class="panel-option"><span class="panel-option-icon">◫</span> Accounts &amp; statements</div>
+            <div class="panel-option"><span class="panel-option-icon">⇄</span> Payments &amp; transfers</div>
+            <div class="panel-option"><span class="panel-option-icon">◇</span> Cards &amp; investments</div>
+          </div>
+          <div class="panel-foot">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 19 6v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3Z" stroke="#159b83" stroke-width="1.8" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="#159b83" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Explore the demo banking experience
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="services-section" aria-labelledby="services-heading">
+      <div class="section-heading">
+        <div>
+          <div class="section-eyebrow">Banking made simpler</div>
+          <h2 id="services-heading">Explore our services</h2>
+        </div>
+        <p>One helpful place to manage everyday banking, payments, cards and long-term plans.</p>
+      </div>
+      <div id="services" class="grid">
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">◫</div>
+          <h3>Accounts &amp; Statements</h3>
+          <p>Multi-account balances, mini statements, nominee details, and emailed statements.</p>
+          <button type="button" onclick="openChatWithPrompt('I need a mini statement for my account')">Ask Agent</button>
+        </article>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">⇄</div>
+          <h3>Payments &amp; Bills</h3>
+          <p>Fund transfers, beneficiary lookups, bill validation, and instant bill payments.</p>
+          <button type="button" onclick="openChatWithPrompt('Help me pay a utility bill')">Ask Agent</button>
+        </article>
+        <article class="card" id="loans">
+          <div class="card-icon" aria-hidden="true">◇</div>
+          <h3>Cards &amp; Disputes</h3>
+          <p>Lock cards, update controls, reissue cards, review transactions, or log disputes.</p>
+          <button type="button" onclick="openChatWithPrompt('I want to lock my card or report a dispute')">Ask Agent</button>
+        </article>
+        <article class="card" id="deposits">
+          <div class="card-icon" aria-hidden="true">▤</div>
+          <h3>FD/RD, PPF/NPS &amp; Loans</h3>
+          <p>Deposit rates, maturity calculators, EMI estimates, investment steps, and gold rates.</p>
+          <button type="button" onclick="openChatWithPrompt('Calculate PPF maturity and current FD rates')">Ask Agent</button>
+        </article>
+      </div>
+      <div class="value-strip" aria-label="Augustine Bank demo highlights">
+        <div class="value-item"><span class="value-check">✓</span><div><strong>Available around the clock</strong><span>AI banking assistance, 24/7</span></div></div>
+        <div class="value-item"><span class="value-check">✓</span><div><strong>Multiple banking journeys</strong><span>Accounts, payments, cards and more</span></div></div>
+        <div class="value-item"><span class="value-check">✓</span><div><strong>Conversation-led experience</strong><span>Ask naturally and get guided help</span></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Augustine Bank</strong> &nbsp;&bull;&nbsp; Demo Portal &nbsp;&bull;&nbsp; Powered by Google Agent Studio Web Widget
+  </footer>
+
+  <script>
+    window.addEventListener("chat-messenger-loaded", () => {
+      const messenger = document.querySelector("chat-messenger");
+
+      // Google dispatches this event when the built-in Close action is used.
+      // Remove the manually-added "opened" attribute so the widget can collapse.
+      if (messenger && !messenger.dataset.closeHandlerBound) {
+        messenger.dataset.closeHandlerBound = "1";
+        messenger.addEventListener("chat-messenger-close", () => {
+          messenger.removeAttribute("opened");
+        });
+      }
+
+      chatSdk.registerContext(
+        chatSdk.prebuilts.ces.createContext({
+          deploymentName: "projects/521583538585/locations/us/apps/383b4bbe-97aa-4da2-b6c0-8669c3ce1644/deployments/477a92ae-3362-4d4c-85ec-9941aff9538a",
+          tokenBroker: {
+            enableTokenBroker: true,
+            enableRecaptcha: false
+          }
+        }),
+      );
+    });
+
+    function minimizeChat() {
+      const messenger = document.querySelector("chat-messenger");
+      const launcher = document.getElementById("bankChatLauncher");
+      if (!messenger || !launcher) return;
+
+      // Hide the panel without closing or resetting the active conversation.
+      messenger.classList.add("bank-chat-minimized");
+      launcher.classList.add("is-visible");
+    }
+
+    function restoreChat() {
+      const messenger = document.querySelector("chat-messenger");
+      const launcher = document.getElementById("bankChatLauncher");
+      if (!messenger || !launcher) return;
+
+      messenger.classList.remove("bank-chat-minimized");
+      messenger.setAttribute("opened", "");
+      launcher.classList.remove("is-visible");
+    }
+
+    function openChatWithPrompt(text) {
+      const messenger = document.querySelector("chat-messenger");
+      if (!messenger) return;
+      messenger.classList.remove("bank-chat-minimized");
+      document.getElementById("bankChatLauncher")?.classList.remove("is-visible");
+      messenger.setAttribute("opened", "");
+      if (!messenger.dataset.errorBound) {
+        messenger.dataset.errorBound = "1";
+        messenger.addEventListener("chat-messenger-error", (event) => {
+          console.error("Chat messenger error:", event.detail || event);
+        });
+      }
+      if (typeof messenger.sendQuery === "function") {
+        try {
+          messenger.sendQuery(text);
+        } catch (err) {
+          console.warn("sendQuery skipped:", err);
+        }
+      }
+    }
+  </script>
+  <!-- Update the url-allowlist attribute with a comma-separated list of origins allowed to render images -->
+  <chat-messenger
+    url-allowlist="*"
+    color-scheme="light"
+  >
+    <chat-messenger-container
+      chat-title="Augustine Bank AI Banker"
+      chat-title-icon="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2Ij4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzJiN2JmZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzEwM2VhYSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgo8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIyNSIgZmlsbD0idXJsKCNnKSIvPgo8cGF0aCBkPSJNMjYgNjcgNDMgMjhoMTBsMTcgMzlINThsLTMtOEg0MGwtMyA4SDI2Wm0xNy0xN2g5bC00LjUtMTJMNDMgNTBaIiBmaWxsPSIjZmZmIi8+CjxwYXRoIGQ9Ik02MSAyOWg3YzEwIDAgMTUgNCAxNSAxMSAwIDQtMiA3LTYgOSA1IDIgNyA1IDcgOSAwIDctNiAxMS0xNiAxMWgtN1YyOVptOSAxNWMzIDAgNS0xIDUtNHMtMi00LTUtNGgtMXY4aDFabTEgMTdjNCAwIDYtMSA2LTRzLTItNC02LTRoLTJ2OGgyWiIgZmlsbD0iI2RjZWFmZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTggMCkgc2NhbGUoLjkyIDEpIi8+Cjwvc3ZnPg=="
+      enable-file-upload
+      enable-audio-input
+    >
+      <chat-reset-session-button
+        slot="titlebar-actions"
+        title-text="Start new chat"
+      ></chat-reset-session-button>
+      <chat-toggle-dialog-button
+        slot="titlebar-actions"
+        title-text-expanded="Collapse"
+        title-text-collapsed="Expand"
+      ></chat-toggle-dialog-button>
+      <button
+        class="bank-chat-minimize"
+        slot="titlebar-actions"
+        type="button"
+        title="Minimize chat"
+        aria-label="Minimize chat"
+        onclick="minimizeChat()"
+      >&#8722;</button>
+      <chat-messenger-close-button
+        slot="titlebar-actions"
+        title-text="Close"
+      ></chat-messenger-close-button>
+    </chat-messenger-container>
+  </chat-messenger>
+  <button
+    id="bankChatLauncher"
+    class="bank-chat-launcher"
+    type="button"
+    onclick="restoreChat()"
+    aria-label="Reopen Augustine Bank AI chat"
+  >
+    <span class="bank-chat-launcher-icon" aria-hidden="true">&#9993;</span>
+    <span>Chat with Augustine Bank</span>
+  </button>
+</body>
+</html>
