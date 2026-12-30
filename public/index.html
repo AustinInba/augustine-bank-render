@@ -714,9 +714,14 @@
         <a href="#deposits">Deposits &amp; Investments</a>
         <a href="#loans">Loans &amp; Cards</a>
       </nav>
-      <button class="btn btn-primary" type="button" onclick="openChatWithPrompt('Help me verify my account')">
-        Talk to AI Banker
-      </button>
+      <div class="header-actions" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+        <button class="btn btn-primary" type="button" onclick="openChatWithPrompt('Help me verify my account')">
+          Talk to AI Banker
+        </button>
+        <button class="btn" id="logoutButton" type="button" onclick="logoutFromBank()">
+          Log out
+        </button>
+      </div>
     </div>
   </header>
 
@@ -852,6 +857,20 @@
       messenger.classList.remove("bank-chat-minimized");
       messenger.setAttribute("opened", "");
       launcher.classList.remove("is-visible");
+    }
+
+    async function logoutFromBank() {
+      const button = document.getElementById("logoutButton");
+      if (button) { button.disabled = true; button.textContent = "Logging out…"; }
+      try {
+        const response = await fetch("/api/logout", { method: "POST" });
+        if (!response.ok) throw new Error("Logout request failed.");
+        window.location.replace("/login");
+      } catch (error) {
+        console.error("Logout failed:", error);
+        if (button) { button.disabled = false; button.textContent = "Log out"; }
+        alert("We couldn't log you out. Please try again.");
+      }
     }
 
     function openChatWithPrompt(text) {
