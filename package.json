@@ -1,18 +1,22 @@
 {
   "name": "augustine-bank-render",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Augustine Bank demo portal with username/password and email OTP authentication",
+  "description": "Augustine Bank demo portal with multi-user username/password and shared email OTP authentication",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "create-user": "node scripts/create-user.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
     "express": "^4.21.2",
     "express-session": "^1.18.1",
-    "helmet": "^8.0.0"
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
   }
 }

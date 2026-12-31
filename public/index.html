@@ -718,6 +718,7 @@
         <button class="btn btn-primary" type="button" onclick="openChatWithPrompt('Help me verify my account')">
           Talk to AI Banker
         </button>
+        <span id="loggedInUser" aria-live="polite" style="font-weight:700;color:#17345f;white-space:nowrap;">Welcome</span>
         <button class="btn" id="logoutButton" type="button" onclick="logoutFromBank()">
           Log out
         </button>
@@ -858,6 +859,26 @@
       messenger.setAttribute("opened", "");
       launcher.classList.remove("is-visible");
     }
+
+    async function loadLoggedInUser() {
+      const userLabel = document.getElementById("loggedInUser");
+      try {
+        const response = await fetch("/api/me", { cache: "no-store" });
+        if (!response.ok) {
+          window.location.replace("/login");
+          return;
+        }
+        const data = await response.json();
+        if (userLabel && data.user && data.user.fullName) {
+          userLabel.textContent = `Welcome, ${data.user.fullName}`;
+        }
+      } catch (error) {
+        console.error("Could not load signed-in user:", error);
+        window.location.replace("/login");
+      }
+    }
+
+    loadLoggedInUser();
 
     async function logoutFromBank() {
       const button = document.getElementById("logoutButton");

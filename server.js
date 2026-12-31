@@ -3,12 +3,14 @@ const session = require("express-session");
 const helmet = require("helmet");
 const crypto = require("node:crypto");
 const path = require("node:path");
+const { Pool } = require("pg");
+const PgSession = require("connect-pg-simple")(session);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === "production";
 
-const required = ["SESSION_SECRET", "AUTH_USER", "AUTH_PASSWORD", "OTP_EMAIL", "RESEND_API_KEY"];
+const required = ["SESSION_SECRET", "DATABASE_URL", "OTP_EMAIL", "RESEND_API_KEY"];
 const missing = required.filter((key) => !process.env[key]);
 if (missing.length) {
   console.error("Missing required environment variables:", missing.join(", "));
@@ -19,6 +21,18 @@ if (process.env.SESSION_SECRET.length < 32) {
   console.error("SESSION_SECRET must be at least 32 characters.");
   process.exit(1);
 }
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
+
+pool.on("error", (error) => {
+  console.error("Unexpected PostgreSQL pool error:", error.message);
+});
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
@@ -31,6 +45,12 @@ app.use(express.urlencoded({ extended: false, limit: "20kb" }));
 
 app.use(session({
   name: "augustine.sid",
+  store: new PgSession({
+    pool,
+    tableName: "user_sessions",
+    createTableIfMissing: true,
+    pruneSessionInterval: 15 * 60
+  }),
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
@@ -40,8 +60,6 @@ app.use(session({
     sameSite: "lax",
     maxAge: 30 * 60 * 1000
   }
-  // Express MemoryStore is intentionally used only for this first demo version.
-  // It is not suitable for production or multi-instance deployments.
 }));
 
 const publicDir = path.join(__dirname, "public");
@@ -50,7 +68,6 @@ app.use("/assets", express.static(path.join(publicDir, "assets"), {
   maxAge: isProduction ? "1d" : 0
 }));
 
-const otpBySession = new Map();
 const loginAttempts = new Map();
 
 function safeEqual(a, b) {
@@ -75,6 +92,21 @@ function attemptAllowed(key) {
 function sendJsonError(res, status, error) {
   return res.status(status).json({ ok: false, error });
 }
+function regenerateSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => error ? reject(error) : resolve());
+  });
+}
+function saveSession(req) {
+  return new Promise((resolve, reject) => {
+    req.session.save((error) => error ? reject(error) : resolve());
+  });
+}
+function destroySession(req) {
+  return new Promise((resolve) => {
+    req.session.destroy(() => resolve());
+  });
+}
 
 app.get("/login", (req, res) => {
   if (req.session.authenticated) return res.redirect("/");
@@ -86,91 +118,141 @@ app.get("/verify-otp", (req, res) => {
 });
 
 app.post("/api/login", async (req, res) => {
-  const username = String(req.body.username || "");
+  const username = String(req.body.username || "").trim();
   const password = String(req.body.password || "");
+  if (!username || !password || username.length > 120 || password.length > 200) {
+    return sendJsonError(res, 400, "Enter your username and password.");
+  }
+
   const key = `${req.ip}:${username.toLowerCase()}`;
   if (!attemptAllowed(key)) return sendJsonError(res, 429, "Too many attempts. Please wait 10 minutes.");
 
-  const valid = safeEqual(username, process.env.AUTH_USER) &&
-                safeEqual(password, process.env.AUTH_PASSWORD);
-  if (!valid) {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    return sendJsonError(res, 401, "Username or password is incorrect.");
-  }
-
-  const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
-  const now = Date.now();
-  otpBySession.set(req.sessionID, {
-    hash: otpHash(code),
-    expiresAt: now + 5 * 60 * 1000,
-    sentAt: now,
-    attempts: 0
-  });
-  req.session.pendingOtp = true;
-  req.session.authenticated = false;
-
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        from: process.env.RESEND_FROM || "Augustine Bank Demo <onboarding@resend.dev>",
-        to: [process.env.OTP_EMAIL],
-        subject: "Your Augustine Bank verification code",
-        text: `Your Augustine Bank verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`
-      })
-    });
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error("Resend rejected the email request:", response.status, detail);
-      otpBySession.delete(req.sessionID);
-      req.session.pendingOtp = false;
-      return sendJsonError(res, 502, "We could not send the verification email. Please check the email service configuration.");
+    const result = await pool.query(
+      `SELECT user_id, username, full_name, password_hash
+         FROM users
+        WHERE lower(username) = lower($1)
+          AND is_active = TRUE
+        LIMIT 1`,
+      [username]
+    );
+
+    const user = result.rows[0];
+    const bcrypt = require("bcryptjs");
+    const valid = user
+      ? await bcrypt.compare(password, user.password_hash)
+      : await bcrypt.compare(password, "$2a$12$C6UzMDM.H6dfI/f/IKcEe.4nYV8l8m9b1b7eV2xYQyY0c7gYv9V2e");
+
+    if (!valid || !user) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return sendJsonError(res, 401, "Username or password is incorrect.");
     }
-    return res.json({ ok: true, redirect: "/verify-otp" });
+
+    await regenerateSession(req);
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    req.session.pendingOtp = true;
+    req.session.pendingUser = {
+      userId: user.user_id,
+      username: user.username,
+      fullName: user.full_name
+    };
+    req.session.otp = {
+      hash: otpHash(code),
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      attempts: 0
+    };
+
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: process.env.RESEND_FROM || "Augustine Bank Demo <onboarding@resend.dev>",
+          to: [process.env.OTP_EMAIL],
+          subject: "Your Augustine Bank verification code",
+          text: `A sign-in verification code was requested for ${user.full_name} (${user.username}). Your Augustine Bank verification code is ${code}. It expires in 5 minutes. If you did not request this code, you can ignore this email.`
+        })
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("Resend rejected the email request:", response.status, detail);
+        await destroySession(req);
+        return sendJsonError(res, 502, "We could not send the verification email. Please check the email service configuration.");
+      }
+      await saveSession(req);
+      return res.json({ ok: true, redirect: "/verify-otp" });
+    } catch (error) {
+      console.error("Email delivery request failed:", error.message);
+      await destroySession(req);
+      return sendJsonError(res, 502, "Email delivery is temporarily unavailable.");
+    }
   } catch (error) {
-    console.error("Email delivery request failed:", error.message);
-    otpBySession.delete(req.sessionID);
-    req.session.pendingOtp = false;
-    return sendJsonError(res, 502, "Email delivery is temporarily unavailable.");
+    console.error("Login/database error:", error.message);
+    return sendJsonError(res, 500, "Sign-in is temporarily unavailable. Please try again.");
   }
 });
 
-app.post("/api/verify-otp", (req, res) => {
-  if (!req.session.pendingOtp) return sendJsonError(res, 401, "Please sign in again.");
-  const record = otpBySession.get(req.sessionID);
-  if (!record || Date.now() > record.expiresAt) {
-    otpBySession.delete(req.sessionID);
-    req.session.pendingOtp = false;
+app.post("/api/verify-otp", async (req, res) => {
+  if (!req.session.pendingOtp || !req.session.pendingUser || !req.session.otp) {
+    return sendJsonError(res, 401, "Please sign in again.");
+  }
+  const record = req.session.otp;
+  if (Date.now() > record.expiresAt) {
+    await destroySession(req);
     return sendJsonError(res, 400, "The code has expired. Please sign in again.");
   }
   if (record.attempts >= 5) {
-    otpBySession.delete(req.sessionID);
-    req.session.pendingOtp = false;
+    await destroySession(req);
     return sendJsonError(res, 429, "Too many incorrect codes. Please sign in again.");
   }
+
   const code = String(req.body.code || "").replace(/\D/g, "");
   if (!/^\d{6}$/.test(code)) return sendJsonError(res, 400, "Enter the 6-digit verification code.");
   if (!safeEqual(otpHash(code), record.hash)) {
     record.attempts += 1;
+    await saveSession(req);
     return sendJsonError(res, 400, "That verification code is incorrect.");
   }
-  otpBySession.delete(req.sessionID);
-  req.session.pendingOtp = false;
-  req.session.authenticated = true;
-  req.session.cookie.maxAge = 30 * 60 * 1000;
-  return res.json({ ok: true, redirect: "/" });
+
+  const pendingUser = req.session.pendingUser;
+  try {
+    await regenerateSession(req);
+    req.session.authenticated = true;
+    req.session.user = {
+      userId: pendingUser.userId,
+      username: pendingUser.username,
+      fullName: pendingUser.fullName
+    };
+    req.session.cookie.maxAge = 30 * 60 * 1000;
+    await saveSession(req);
+    return res.json({ ok: true, redirect: "/" });
+  } catch (error) {
+    console.error("Could not establish authenticated session:", error.message);
+    return sendJsonError(res, 500, "We could not complete sign-in. Please try again.");
+  }
 });
 
-app.post("/api/logout", (req, res) => {
-  otpBySession.delete(req.sessionID);
-  req.session.destroy(() => {
-    res.clearCookie("augustine.sid", { httpOnly: true, sameSite: "lax", secure: isProduction });
-    res.json({ ok: true, redirect: "/login" });
+app.get("/api/me", (req, res) => {
+  if (!req.session.authenticated || !req.session.user) {
+    return sendJsonError(res, 401, "Please sign in.");
+  }
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    ok: true,
+    user: {
+      username: req.session.user.username,
+      fullName: req.session.user.fullName
+    }
   });
+});
+
+app.post("/api/logout", async (req, res) => {
+  await destroySession(req);
+  res.clearCookie("augustine.sid", { httpOnly: true, sameSite: "lax", secure: isProduction });
+  res.json({ ok: true, redirect: "/login" });
 });
 
 app.get("/", (req, res) => {
@@ -183,7 +265,15 @@ app.get("/index.html", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.sendFile(path.join(publicDir, "index.html"));
 });
-app.get("/health", (_req, res) => res.json({ ok: true, service: "augustine-bank" }));
+app.get("/health", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ ok: true, service: "augustine-bank", database: "connected" });
+  } catch (error) {
+    console.error("Health check database error:", error.message);
+    res.status(503).json({ ok: false, service: "augustine-bank", database: "unavailable" });
+  }
+});
 
 app.use((err, _req, res, _next) => {
   console.error("Request error:", err.message);
