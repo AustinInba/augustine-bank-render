@@ -718,6 +718,7 @@
         <button class="btn btn-primary" type="button" onclick="openChatWithPrompt('Help me verify my account')">
           Talk to AI Banker
         </button>
+        <a id="adminLink" href="/admin" style="display:none;font-weight:700;color:#155eef;">Admin</a>
         <span id="loggedInUser" aria-live="polite" style="font-weight:700;color:#17345f;white-space:nowrap;">Welcome</span>
         <button class="btn" id="logoutButton" type="button" onclick="logoutFromBank()">
           Log out
@@ -871,6 +872,9 @@
         const data = await response.json();
         if (userLabel && data.user && data.user.fullName) {
           userLabel.textContent = `Welcome, ${data.user.fullName}`;
+        }
+        if (data.user && data.user.role === "admin") {
+          document.getElementById("adminLink").style.display = "inline";
         }
       } catch (error) {
         console.error("Could not load signed-in user:", error);

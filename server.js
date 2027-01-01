@@ -129,7 +129,7 @@ app.post("/api/login", async (req, res) => {
 
   try {
     const result = await pool.query(
-      `SELECT user_id, username, full_name, password_hash
+      `SELECT user_id, username, full_name, password_hash, role
          FROM users
         WHERE lower(username) = lower($1)
           AND is_active = TRUE
@@ -154,7 +154,8 @@ app.post("/api/login", async (req, res) => {
     req.session.pendingUser = {
       userId: user.user_id,
       username: user.username,
-      fullName: user.full_name
+      fullName: user.full_name,
+      role: user.role || "user"
     };
     req.session.otp = {
       hash: otpHash(code),
@@ -244,9 +245,114 @@ app.get("/api/me", (req, res) => {
     ok: true,
     user: {
       username: req.session.user.username,
-      fullName: req.session.user.fullName
+      fullName: req.session.user.fullName,
+      role: req.session.user.role || "user"
     }
   });
+});
+
+
+async function requireAdmin(req, res, next) {
+  if (!req.session.authenticated || !req.session.user) {
+    return sendJsonError(res, 401, "Please sign in.");
+  }
+  try {
+    // Always check the current database role; never trust a browser-supplied role.
+    const result = await pool.query(
+      "SELECT role, is_active FROM users WHERE user_id = $1 LIMIT 1",
+      [req.session.user.userId]
+    );
+    const account = result.rows[0];
+    if (!account || !account.is_active) {
+      await destroySession(req);
+      return sendJsonError(res, 401, "Your account is inactive. Please sign in again.");
+    }
+    if (account.role !== "admin") {
+      return sendJsonError(res, 403, "Administrator access is required.");
+    }
+    next();
+  } catch (error) {
+    console.error("Admin permission check failed:", error.message);
+    return sendJsonError(res, 500, "Could not verify administrator access.");
+  }
+}
+
+app.get("/admin", requireAdmin, (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(publicDir, "admin.html"));
+});
+
+app.get("/api/admin/users", requireAdmin, async (_req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT user_id, username, full_name, role, is_active, created_at
+         FROM users ORDER BY user_id`
+    );
+    res.set("Cache-Control", "no-store");
+    return res.json({ ok: true, users: result.rows });
+  } catch (error) {
+    console.error("Admin user list failed:", error.message);
+    return sendJsonError(res, 500, "Could not load users.");
+  }
+});
+
+app.post("/api/admin/users", requireAdmin, async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const fullName = String(req.body.fullName || "").trim();
+  const password = String(req.body.password || "");
+  if (!username || username.length > 120 || !fullName || fullName.length > 160 || password.length < 10 || password.length > 200) {
+    return sendJsonError(res, 400, "Enter a username, display name, and password of at least 10 characters.");
+  }
+  try {
+    const bcrypt = require("bcryptjs");
+    const passwordHash = await bcrypt.hash(password, 12);
+    await pool.query(
+      `INSERT INTO users (username, password_hash, full_name, role, is_active)
+       VALUES ($1, $2, $3, 'user', TRUE)`,
+      [username, passwordHash, fullName]
+    );
+    return res.json({ ok: true, message: "User created." });
+  } catch (error) {
+    if (error.code === "23505") return sendJsonError(res, 409, "That username already exists.");
+    console.error("Admin create user failed:", error.message);
+    return sendJsonError(res, 500, "Could not create user.");
+  }
+});
+
+app.post("/api/admin/users/:id/password", requireAdmin, async (req, res) => {
+  const userId = Number(req.params.id);
+  const password = String(req.body.password || "");
+  if (!Number.isSafeInteger(userId) || userId < 1 || password.length < 10 || password.length > 200) {
+    return sendJsonError(res, 400, "Enter a valid user and a password of at least 10 characters.");
+  }
+  try {
+    const bcrypt = require("bcryptjs");
+    const hash = await bcrypt.hash(password, 12);
+    const result = await pool.query("UPDATE users SET password_hash = $1 WHERE user_id = $2", [hash, userId]);
+    if (!result.rowCount) return sendJsonError(res, 404, "User not found.");
+    return res.json({ ok: true, message: "Password updated." });
+  } catch (error) {
+    console.error("Admin password reset failed:", error.message);
+    return sendJsonError(res, 500, "Could not update password.");
+  }
+});
+
+app.post("/api/admin/users/:id/status", requireAdmin, async (req, res) => {
+  const userId = Number(req.params.id);
+  const isActive = req.body.isActive;
+  if (!Number.isSafeInteger(userId) || userId < 1 || typeof isActive !== "boolean") {
+    return sendJsonError(res, 400, "Invalid account status request.");
+  }
+  try {
+    const target = await pool.query("SELECT role FROM users WHERE user_id = $1", [userId]);
+    if (!target.rowCount) return sendJsonError(res, 404, "User not found.");
+    if (target.rows[0].role === "admin") return sendJsonError(res, 400, "Admin accounts cannot be deactivated here.");
+    await pool.query("UPDATE users SET is_active = $1 WHERE user_id = $2", [isActive, userId]);
+    return res.json({ ok: true, message: "Account status updated." });
+  } catch (error) {
+    console.error("Admin status update failed:", error.message);
+    return sendJsonError(res, 500, "Could not update account status.");
+  }
 });
 
 app.post("/api/logout", async (req, res) => {

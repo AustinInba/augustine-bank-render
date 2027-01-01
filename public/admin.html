@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin | Augustine Bank</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#10213f;background:#f3f6fc}
+*{box-sizing:border-box}body{margin:0;padding:28px;background:linear-gradient(180deg,#f8faff,#f2f6fc);min-height:100vh}
+.wrap{max-width:1120px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+h1{margin:0;font-size:clamp(25px,4vw,34px)}.muted{color:#64748b}.panel{background:white;border:1px solid #dce5f2;border-radius:16px;padding:22px;margin:18px 0;box-shadow:0 10px 28px #0c254f0a}
+button{border:0;border-radius:9px;padding:10px 14px;background:#155eef;color:white;font-weight:700;cursor:pointer}button.secondary{background:#eaf1ff;color:#155eef}button.danger{background:#fff0ee;color:#a93226}
+input{padding:11px;border:1px solid #cbd7e8;border-radius:9px;font:inherit;width:100%}label{font-size:13px;font-weight:700;display:block;margin:12px 0 6px}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:720px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e6edf6;font-size:14px}th{color:#52647f;background:#f7f9fd}.status{font-weight:700}.actions{display:flex;gap:7px;flex-wrap:wrap}.msg{min-height:22px;margin-top:12px;color:#087e68}.error{color:#b42318}
+@media(max-width:720px){body{padding:15px}.formgrid{grid-template-columns:1fr}.panel{padding:16px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><p class="muted">AUGUSTINE BANK · ADMINISTRATION</p><h1>User management</h1><p class="muted">Create accounts and manage access for the demo portal.</p></div><div><a href="/" style="margin-right:12px">Bank dashboard</a><button id="logout" class="secondary">Log out</button></div></header>
+<section class="panel"><h2>Add a user</h2><form id="createForm" class="formgrid">
+<div><label for="username">Username</label><input id="username" required maxlength="120"></div>
+<div><label for="fullName">Full name</label><input id="fullName" required maxlength="160"></div>
+<div><label for="password">Temporary password (10+ characters)</label><input id="password" type="password" required minlength="10" maxlength="200"></div>
+<div><button type="submit">Create user</button></div></form><div id="createMsg" class="msg" role="status"></div></section>
+<section class="panel"><div class="top"><div><h2>Registered users</h2><p class="muted" id="count">Loading users…</p></div><button id="refresh" class="secondary">Refresh list</button></div>
+<div class="tablewrap"><table><thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody id="users"></tbody></table></div><div id="listMsg" class="msg" role="status"></div></section>
+</main>
+<script>
+const tbody=document.getElementById("users"), listMsg=document.getElementById("listMsg");
+async function api(url,options={}){const r=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({error:"Unexpected server response."}));if(!r.ok)throw new Error(d.error||"Request failed.");return d}
+function cell(value){const td=document.createElement("td");td.textContent=value??"";return td}
+async function loadUsers(){listMsg.textContent="";try{const d=await api("/api/admin/users");tbody.replaceChildren();document.getElementById("count").textContent=`${d.users.length} registered account(s)`;for(const u of d.users){const tr=document.createElement("tr");tr.append(cell(u.username),cell(u.full_name),cell(u.role),cell(u.is_active?"Active":"Inactive"),cell(new Date(u.created_at).toLocaleDateString()));const td=document.createElement("td"),actions=document.createElement("div");actions.className="actions";
+if(u.role!=="admin"){const toggle=document.createElement("button");toggle.className=u.is_active?"danger":"secondary";toggle.textContent=u.is_active?"Deactivate":"Activate";toggle.onclick=async()=>{try{await api(`/api/admin/users/${u.user_id}/status`,{method:"POST",body:JSON.stringify({isActive:!u.is_active})});await loadUsers()}catch(e){listMsg.textContent=e.message;listMsg.className="msg error"}};actions.append(toggle)}
+const reset=document.createElement("button");reset.className="secondary";reset.textContent="Reset password";reset.onclick=async()=>{const pw=prompt(`Enter a new password for ${u.username} (at least 10 characters):`);if(pw===null)return;if(pw.length<10){alert("Password must be at least 10 characters.");return}try{await api(`/api/admin/users/${u.user_id}/password`,{method:"POST",body:JSON.stringify({password:pw})});alert("Password updated.")}catch(e){alert(e.message)}};actions.append(reset);td.append(actions);tr.append(td);tbody.append(tr)}}catch(e){listMsg.textContent=e.message;listMsg.className="msg error";if(e.message.includes("Administrator"))location.replace("/")}}
+document.getElementById("createForm").addEventListener("submit",async e=>{e.preventDefault();const m=document.getElementById("createMsg");m.className="msg";m.textContent="Creating…";try{await api("/api/admin/users",{method:"POST",body:JSON.stringify({username:username.value,fullName:fullName.value,password:password.value})});m.textContent="User created successfully.";e.target.reset();await loadUsers()}catch(err){m.className="msg error";m.textContent=err.message}});
+document.getElementById("refresh").onclick=loadUsers;
+document.getElementById("logout").onclick=async()=>{await fetch("/api/logout",{method:"POST"});location.replace("/login")};
+loadUsers();
+</script></body></html>
