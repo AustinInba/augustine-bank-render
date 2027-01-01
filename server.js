@@ -225,7 +225,8 @@ app.post("/api/verify-otp", async (req, res) => {
     req.session.user = {
       userId: pendingUser.userId,
       username: pendingUser.username,
-      fullName: pendingUser.fullName
+      fullName: pendingUser.fullName,
+      role: pendingUser.role || "user"
     };
     req.session.cookie.maxAge = 30 * 60 * 1000;
     await saveSession(req);
